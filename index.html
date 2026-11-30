@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mis finanzas</title>
+<meta name="theme-color" content="#EDF1EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1916" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Gastos, ingresos, ahorro e inversiones en tu móvil">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDF1EC; --surface:#FFFFFF; --soft:#E1E8E2; --ink:#14302A; --muted:#566A63; --line:#D3DCD5;
+  --accent:#2346E8; --on-accent:#FFFFFF; --gasto:#B23E2A; --ingreso:#1B7A50; --aviso:#9A6A00;
+  --display:"Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1916; --surface:#15221E; --soft:#1C2C27; --ink:#E4EDE8; --muted:#94A8A1; --line:#283A34;
+    --accent:#8197FF; --on-accent:#0E1916; --gasto:#F08872; --ingreso:#5FCB98; --aviso:#E7B94A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1916; --surface:#15221E; --soft:#1C2C27; --ink:#E4EDE8; --muted:#94A8A1; --line:#283A34;
+  --accent:#8197FF; --on-accent:#0E1916; --gasto:#F08872; --ingreso:#5FCB98; --aviso:#E7B94A;
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+.app{max-width:560px;margin:0 auto;padding:0 18px 120px}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:14px 0 10px}
+header.top h1{font-family:var(--display);font-weight:800;font-size:1.35rem;letter-spacing:-.01em;margin:0}
+.icon-btn{background:none;border:0;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
+.icon-btn:hover{background:var(--soft)}
+.icon-btn svg{width:22px;height:22px}
+
+/* hero */
+.hero{padding:10px 0 22px}
+.hero .mes{color:var(--muted);font-size:.95rem;margin:0 0 4px}
+.hero .saldo{font-family:var(--display);font-weight:800;font-size:clamp(2.6rem,12vw,3.6rem);line-height:1;letter-spacing:-.03em;margin:0;font-variant-numeric:tabular-nums}
+.hero .saldo.neg{color:var(--gasto)}
+.hero .sub{margin:8px 0 18px;color:var(--muted)}
+.termo{height:22px;border-radius:11px;background:var(--soft);overflow:hidden;display:flex}
+.termo span{display:block;height:100%}
+.termo .g{background:var(--gasto)}
+.termo .a{background:var(--ingreso)}
+.termo-ley{display:flex;justify-content:space-between;font-size:.88rem;margin-top:8px;color:var(--muted)}
+.termo-ley b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:26px}
+.stats div{background:var(--surface);padding:12px 10px}
+.stats .v{font-family:var(--display);font-weight:700;font-size:1.12rem;font-variant-numeric:tabular-nums;display:block}
+.stats .l{font-size:.78rem;color:var(--muted);line-height:1.25;display:block;margin-top:2px}
+
+section.blq{margin:0 0 28px}
+section.blq h2{font-family:var(--display);font-weight:700;font-size:1.08rem;margin:0 0 10px}
+.panel{background:var(--surface);border-radius:14px;padding:14px 16px;border:1px solid var(--line)}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+.num{font-variant-numeric:tabular-nums}
+.pos{color:var(--ingreso)} .negc{color:var(--gasto)}
+
+.barra{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;margin:8px 0 6px}
+.barra i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.barra i.over{background:var(--gasto)}
+
+.cats{display:grid;gap:10px}
+.cat-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:.95rem}
+.cat-row .barra{grid-column:1/-1;margin:2px 0 0;height:8px}
+
+.chart-wrap{overflow-x:auto}
+.chart-wrap svg{display:block;width:100%;height:auto;min-width:300px}
+.ley{display:flex;gap:14px;font-size:.84rem;color:var(--muted);margin-top:6px}
+.ley i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+
+/* list */
+.mes-nav{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
+.mes-nav strong{font-family:var(--display);font-size:1.15rem;text-transform:capitalize}
+.totales{display:flex;gap:18px;margin-bottom:16px;font-size:.95rem;flex-wrap:wrap}
+.dia{font-size:.85rem;color:var(--muted);margin:16px 0 6px;text-transform:capitalize}
+.lista{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.lista li+li{border-top:1px solid var(--line)}
+.fila{width:100%;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;background:none;border:0;text-align:left;padding:12px 16px}
+.fila:hover{background:var(--soft)}
+.fila .t{font-weight:700}
+.fila .d{font-size:.85rem;color:var(--muted);grid-column:1}
+.fila .imp{font-family:var(--display);font-weight:700;font-variant-numeric:tabular-nums;grid-row:1/3;grid-column:2}
+.tag{display:inline-block;font-size:.74rem;padding:1px 7px;border-radius:9px;background:var(--soft);color:var(--muted);margin-left:6px;font-weight:400;vertical-align:1px}
+.vacio{padding:26px 18px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:14px}
+.vacio button{margin-top:12px}
+
+/* buttons */
+.btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;background:var(--accent);color:var(--on-accent)}
+.btn.sec{background:var(--soft);color:var(--ink)}
+.btn.peligro{background:none;color:var(--gasto);border:1px solid var(--gasto)}
+.btn.full{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btns .btn{flex:1}
+.fab{position:fixed;right:max(18px,calc(50% - 262px));bottom:calc(86px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:18px;border:0;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;box-shadow:0 6px 18px rgba(20,48,42,.28);z-index:6}
+.fab svg{width:28px;height:28px}
+
+/* tabs */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.tabs button{background:none;border:0;padding:9px 2px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.72rem;color:var(--muted)}
+nav.tabs button svg{width:23px;height:23px}
+nav.tabs button[aria-current="page"]{color:var(--accent);font-weight:700}
+
+/* sheet */
+.velo{position:fixed;inset:0;background:rgba(8,20,16,.45);z-index:20;display:none}
+.velo.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-height:92%;overflow-y:auto;background:var(--surface);border-radius:20px 20px 0 0;padding:8px 20px calc(24px + env(safe-area-inset-bottom,0px));transform:translateY(105%);transition:transform .22s ease-out;max-width:560px;margin:0 auto}
+.sheet.on{transform:none}
+@media (prefers-reduced-motion: reduce){.sheet{transition:none}}
+.sheet .asa{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.sheet h3{font-family:var(--display);font-size:1.25rem;margin:0 0 16px}
+.campo{display:block;margin-bottom:14px}
+.campo>span{display:block;font-size:.88rem;color:var(--muted);margin-bottom:5px}
+.campo input,.campo select,.campo textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:1rem}
+.campo input.grande{font-family:var(--display);font-weight:700;font-size:1.8rem;padding:8px 12px}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:3px;margin-bottom:16px}
+.seg button{border:0;background:none;border-radius:9px;padding:9px;font-weight:700;color:var(--muted)}
+.seg button[aria-pressed="true"].g{background:var(--gasto);color:#fff}
+.seg button[aria-pressed="true"].i{background:var(--ingreso);color:#fff}
+.check{display:flex;gap:10px;align-items:flex-start;margin:4px 0 18px;font-size:.95rem}
+.check input{width:20px;height:20px;margin-top:2px;accent-color:var(--accent)}
+
+/* wishes */
+.deseo{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px}
+.deseo .cab{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.deseo .cab strong{font-size:1.02rem}
+.deseo .precio{font-family:var(--display);font-weight:700;font-variant-numeric:tabular-nums}
+.reloj{font-size:.88rem;margin:6px 0 10px}
+.ok{color:var(--ingreso);font-weight:700}
+.preg{margin:0 0 16px;padding:0;list-style:none}
+.preg li{padding:10px 0;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.preg input{width:20px;height:20px;margin-top:1px;accent-color:var(--accent);flex:none}
+.ahorro-grande{font-family:var(--display);font-weight:800;font-size:2.2rem;color:var(--ingreso);margin:0;line-height:1.1;font-variant-numeric:tabular-nums}
+
+/* portfolio */
+.distrib{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:10px 0 8px;background:var(--soft)}
+.distrib span{display:block;height:100%}
+.ley-dist{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.84rem;color:var(--muted)}
+.ley-dist i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+
+/* tips */
+details.tip{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+details.tip summary{padding:14px 16px;font-weight:700;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.tip summary::-webkit-details-marker{display:none}
+details.tip summary::after{content:"+";font-family:var(--display);font-size:1.3rem;color:var(--muted)}
+details.tip[open] summary::after{content:"–"}
+details.tip ul{margin:0;padding:0 16px 14px 34px}
+details.tip li{margin-bottom:8px}
+.obs{list-style:none;margin:0;padding:0}
+.obs li{padding:12px 0 12px 16px;border-left:3px solid var(--accent);margin-bottom:10px;background:var(--surface);border-radius:0 12px 12px 0;padding-right:14px}
+.obs li.mal{border-left-color:var(--gasto)}
+.obs li.bien{border-left-color:var(--ingreso)}
+.ia-out{white-space:pre-wrap;margin-top:12px}
+
+.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:.92rem;z-index:30;max-width:90%;display:none}
+.toast.on{display:block}
+.estado{font-size:.85rem;color:var(--muted);margin:0 0 16px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1 id="titulo">Mis finanzas</h1>
+    <button class="icon-btn" id="btnAjustes" aria-label="Ajustes">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
+  </header>
+  <main id="vista"></main>
+</div>
+
+<button class="fab" id="fab" aria-label="Añadir gasto o ingreso">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+
+<nav class="tabs" aria-label="Secciones">
+  <div class="in">
+    <button data-tab="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Inicio</button>
+    <button data-tab="movs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Movimientos</button>
+    <button data-tab="espera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2h12M6 22h12M7 2c0 5 10 6 10 10S7 17 7 22M17 2c0 5-10 6-10 10s10 5 10 10"/></svg>Antes de comprar</button>
+    <button data-tab="cartera"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Inversiones</button>
+    <button data-tab="consejos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>Consejos</button>
+  </div>
+</nav>
+
+<div class="velo" id="velo"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitulo"><div class="asa"></div><div id="sheetIn"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- utilidades ---------- */
+const $ = s => document.querySelector(s);
+const esc = v => String(v==null?"":v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur = new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR"});
+const eur0 = new Intl.NumberFormat("es-ES",{style:"currency",currency:"EUR",maximumFractionDigits:0});
+const pct = n => (isFinite(n)? (n*100).toFixed(0) : "0") + " %";
+const money = n => eur.format(Math.round((+n||0)*100)/100);
+const money0 = n => eur0.format(+n||0);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const hoy = () => { const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const mesDe = f => String(f).slice(0,7);
+const mesActual = () => hoy().slice(0,7);
+const nombreMes = k => { const [y,m]=k.split("-").map(Number); return new Date(y,m-1,1).toLocaleDateString("es-ES",{month:"long",year:"numeric"}); };
+const mesCorto = k => { const [y,m]=k.split("-").map(Number); return new Date(y,m-1,1).toLocaleDateString("es-ES",{month:"short"}).replace(".",""); };
+const sumarMes = (k,n) => { const [y,m]=k.split("-").map(Number); const d=new Date(y,m-1+n,1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"); };
+const num = v => { const n=parseFloat(String(v).replace(/\s/g,"").replace(",",".")); return isFinite(n)?n:0; };
+
+const CAT_G = ["Vivienda","Supermercado","Restaurantes y bares","Transporte","Ocio","Ropa","Salud","Suscripciones","Hogar","Regalos","Educación","Viajes","Otros"];
+const CAT_I = ["Nómina","Trabajo extra","Venta","Intereses y dividendos","Ayudas","Otros"];
+const TIPOS = ["Fondo indexado","ETF","Acción","Depósito o cuenta","Plan de pensiones","Cripto","Oro y materias primas","Otro"];
+const COLORES = ["#2346E8","#1B7A50","#C98A00","#B23E2A","#7A4FD0","#0E8A9A","#8A6B4E","#5B6E68"];
+
+/* ---------- estado ---------- */
+const S = { ajustes:{presupuesto:0, horaNeta:0, espera:48}, meses:{}, deseos:[], cartera:[] };
+function resetState(){ S.ajustes={presupuesto:0,horaNeta:0,espera:48}; S.meses={}; S.deseos=[]; S.cartera=[]; }
+function docBody(id){
+  if(id==="ajustes") return Object.assign({},S.ajustes);
+  if(id==="deseos") return {items:S.deseos};
+  if(id==="cartera") return {items:S.cartera};
+  if(id.startsWith("m-")) return {items:S.meses[id.slice(2)]||[]};
+  return null;
+}
+function applyDoc(id, body){
+  if(!body || typeof body!=="object") return;
+  if(id==="ajustes") S.ajustes = Object.assign({presupuesto:0,horaNeta:0,espera:48}, body);
+  else if(id==="deseos") S.deseos = Array.isArray(body.items)? body.items : [];
+  else if(id==="cartera") S.cartera = Array.isArray(body.items)? body.items : [];
+  else if(/^m-\d{4}-\d{2}$/.test(id)) S.meses[id.slice(2)] = Array.isArray(body.items)? body.items : [];
+}
+function todosDocs(){ return ["ajustes","deseos","cartera"].concat(Object.keys(S.meses).map(k=>"m-"+k)); }
+
+/* ---------- guardado: cuenta (db) o este dispositivo ---------- */
+const LS = "misfinanzas:";
+let modo = "local"; // "local" | "cuenta"
+let db = null, base = null;
+function lsGet(k){ try{ return JSON.parse(localStorage.getItem(LS+k)); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(LS+k, JSON.stringify(v)); }catch(e){} }
+function lsDel(k){ try{ localStorage.removeItem(LS+k); }catch(e){} }
+function lsKeys(){ try{ return Object.keys(localStorage).filter(k=>k.startsWith(LS)).map(k=>k.slice(LS.length)); }catch(e){ return []; } }
+
+const pend = {}, ocupado = {};
+function persist(id){
+  if(modo!=="cuenta"){ lsSet(id, docBody(id)); return; }
+  pend[id] = true; flush(id);
+}
+async function flush(id){
+  if(ocupado[id]) return;
+  ocupado[id] = true;
+  while(pend[id] && modo==="cuenta"){
+    pend[id] = false;
+    const body = JSON.parse(JSON.stringify(docBody(id)));
+    try { await db.collection(base).doc(id).set(body); }
+    catch(e){
+      if(e && e.code==="unavailable"){
+        await new Promise(r=>setTimeout(r, 700+Math.random()*900));
+        try { await db.collection(base).doc(id).set(body); } catch(e2){ pasarALocal(); }
+      } else if(e && e.code==="quota_exceeded"){ toast("Se ha llenado el espacio de guardado. Exporta y borra meses antiguos."); }
+      else pasarALocal();
+    }
+  }
+  ocupado[id] = false;
+}
+function pasarALocal(){
+  if(modo==="local") return;
+  modo = "local";
+  todosDocs().forEach(id=>lsSet(id, docBody(id)));
+  toast("No se pudo guardar en tu cuenta. Los datos se guardan en este dispositivo.");
+  render();
+}
+
+function cargarLocal(){ lsKeys().forEach(k=>applyDoc(k, lsGet(k))); }
+
+async function conectar(){
+  if(!window.claude || typeof window.claude.use!=="function") return;
+  let d=null, u=null;
+  try { [d,u] = await Promise.all([window.claude.use("db"), window.claude.use("user")]); } catch(e){ return; }
+  if(!d || !u) return;
+  let id=null; try { id = await u.id(); } catch(e){}
+  if(!id) return;
+  db = d; base = "data/users/" + id;
+  let primero = true;
+  const timer = setTimeout(()=>{ if(primero) { estadoNota = "Tus datos de la cuenta aún no responden; ves la copia de este dispositivo."; render(); } }, 10000);
+  db.collection(base).onSnapshot(snap=>{
+    if(modo!=="cuenta"){
+      if(snap.empty && snap.metadata.fromCache) return;
+      clearTimeout(timer); estadoNota = "";
+      if(snap.empty){
+        modo = "cuenta"; primero = false;
+        const docs = todosDocs().filter(k=>lsKeys().includes(k));
+        docs.forEach(k=>persist(k));
+        render(); return;
+      }
+      modo = "cuenta"; primero = false;
+    }
+    if(!snap.metadata.fromCache){ clearTimeout(timer); estadoNota=""; }
+    resetState();
+    snap.docs.forEach(doc=>{ if(doc.exists) applyDoc(doc.id, JSON.parse(JSON.stringify(doc.data()))); });
+    render();
+  }, err=>{ clearTimeout(timer); estadoNota=""; if(modo==="cuenta") pasarALocal(); });
+}
+let estadoNota = "";
+
+/* ---------- cálculos ---------- */
+function movsMes(k){ return S.meses[k]||[]; }
+function totMes(k){
+  let g=0,i=0,cap=0; const cats={};
+  movsMes(k).forEach(m=>{ const v=+m.imp||0; if(m.t==="i") i+=v; else { g+=v; cats[m.cat]=(cats[m.cat]||0)+v; if(m.cap) cap+=v; } });
+  return {g,i,cap,cats,saldo:i-g};
+}
+function mesesConDatos(){ return Object.keys(S.meses).filter(k=>movsMes(k).length).sort(); }
+function medias(){
+  const act = mesActual();
+  let ks = mesesConDatos().filter(k=>k<act).slice(-12);
+  let nota = "de los meses cerrados";
+  if(!ks.length){ ks = mesesConDatos().filter(k=>k===act); nota = "de este mes, por ahora"; }
+  if(!ks.length) return {g:0,i:0,a:0,tasa:0,n:0,nota:""};
+  let g=0,i=0; ks.forEach(k=>{ const t=totMes(k); g+=t.g; i+=t.i; });
+  const n=ks.length;
+  return {g:g/n, i:i/n, a:(i-g)/n, tasa: i>0? (i-g)/i : 0, n, nota};
+}
+function ahorroDeseos(){ return S.deseos.filter(d=>d.estado==="descartado").reduce((s,d)=>s+(+d.precio||0),0); }
+function totCartera(){
+  let valor=0, inv=0; const porTipo={};
+  S.cartera.forEach(p=>{ const v=(+p.unidades||0)*(+p.precio||0); valor+=v; inv+=(+p.coste||0); porTipo[p.tipo]=(porTipo[p.tipo]||0)+v; });
+  return {valor, inv, gan:valor-inv, rent: inv>0?(valor-inv)/inv:0, porTipo};
+}
+
+/* ---------- navegación ---------- */
+let tab = "inicio";
+let mesVista = mesActual();
+const TITULOS = {inicio:"Mis finanzas", movs:"Movimientos", espera:"Antes de comprar", cartera:"Inversiones", consejos:"Consejos"};
+document.querySelectorAll("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{ tab=b.dataset.tab; window.scrollTo(0,0); render(); }));
+$("#fab").addEventListener("click", ()=>formMov());
+$("#btnAjustes").addEventListener("click", formAjustes);
+
+function render(){
+  $("#titulo").textContent = TITULOS[tab];
+  document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-current", b.dataset.tab===tab?"page":"false"));
+  $("#fab").style.display = (tab==="inicio"||tab==="movs")? "grid":"none";
+  const v = $("#vista");
+  v.innerHTML = ({inicio:vInicio, movs:vMovs, espera:vEspera, cartera:vCartera, consejos:vConsejos}[tab])();
+  enlazar(v);
+}
+
+/* ---------- vista: inicio ---------- */
+function vInicio(){
+  const k = mesActual(), t = totMes(k), m = medias();
+  const tot = Math.max(t.i, t.g, 1);
+  const pg = Math.min(100, t.g/tot*100), pa = t.i>t.g ? (t.i-t.g)/tot*100 : 0;
+  let h = `<div class="hero">
+    <p class="mes">Balance de ${esc(nombreMes(k))}</p>
+    <p class="saldo ${t.saldo<0?"neg":""}">${esc(money(t.saldo))}</p>
+    <p class="sub">${t.i||t.g ? (t.saldo>=0? `Llevas ahorrado el ${esc(pct(t.i? t.saldo/t.i:0))} de lo que ha entrado.` : `Este mes has gastado más de lo que ha entrado.`) : `Aún no hay movimientos este mes. Pulsa + para añadir el primero.`}</p>
+    <div class="termo" aria-hidden="true"><span class="g" style="width:${pg}%"></span><span class="a" style="width:${pa}%"></span></div>
+    <div class="termo-ley"><span>Gastado <b>${esc(money(t.g))}</b></span><span>Ingresado <b>${esc(money(t.i))}</b></span></div>
+  </div>`;
+
+  h += `<div class="stats">
+    <div><span class="v num">${esc(money0(m.g))}</span><span class="l">Gasto medio al mes</span></div>
+    <div><span class="v num ${m.a<0?"negc":""}">${esc(money0(m.a))}</span><span class="l">Ahorro medio al mes</span></div>
+    <div><span class="v num">${esc(pct(m.tasa))}</span><span class="l">Tasa de ahorro media</span></div>
+  </div>`;
+  h += m.n ? `<p class="small muted" style="margin:-18px 0 26px">Medias calculadas ${esc(m.nota)}${m.n>1?` (${m.n} meses)`:""}.</p>` : "";
+
+  // presupuesto
+  const pres = +S.ajustes.presupuesto||0;
+  if(pres>0){
+    const [y,mm] = k.split("-").map(Number);
+    const diasMes = new Date(y,mm,0).getDate(), dia = new Date().getDate();
+    const queda = pres - t.g, diasQ = Math.max(1, diasMes-dia+1);
+    const p = Math.min(100, t.g/pres*100);
+    h += `<section class="blq"><h2>Presupuesto del mes</h2><div class="panel">
+      <div class="num">${esc(money(t.g))} <span class="muted">de ${esc(money(pres))}</span></div>
+      <div class="barra"><i class="${t.g>pres?"over":""}" style="width:${p}%"></i></div>
+      <div class="small ${queda<0?"negc":"muted"}">${queda>=0? `Te quedan ${esc(money(queda))}: unos ${esc(money(queda/diasQ))} al día hasta fin de mes.` : `Te has pasado ${esc(money(-queda))}.`}</div>
+    </div></section>`;
+  } else {
+    h += `<section class="blq"><div class="panel small">Pon un presupuesto mensual para ver cuánto puedes gastar al día. <button class="btn sec" data-acc="ajustes" style="margin-top:10px;display:block">Fijar presupuesto</button></div></section>`;
+  }
+
+  // gráfico 6 meses
+  const ks=[]; for(let i=5;i>=0;i--) ks.push(sumarMes(k,-i));
+  if(ks.some(x=>movsMes(x).length)){
+    h += `<section class="blq"><h2>Últimos 6 meses</h2><div class="panel"><div class="chart-wrap">${grafico(ks)}</div>
+      <div class="ley"><span><i style="background:var(--ingreso)"></i>Ingresos</span><span><i style="background:var(--gasto)"></i>Gastos</span></div></div></section>`;
+  }
+
+  // categorías
+  const cats = Object.entries(t.cats).sort((a,b)=>b[1]-a[1]);
+  if(cats.length){
+    const max = cats[0][1];
+    h += `<section class="blq"><h2>En qué se va el dinero este mes</h2><div class="panel cats">` +
+      cats.map(([c,v])=>`<div class="cat-row"><span>${esc(c)}</span><span class="num">${esc(money(v))} <span class="muted small">${esc(pct(v/t.g))}</span></span><div class="barra"><i style="width:${v/max*100}%"></i></div></div>`).join("") +
+      `</div></section>`;
+  }
+
+  // caprichos y ahorro por no comprar
+  const ad = ahorroDeseos();
+  if(t.cap>0 || ad>0){
+    h += `<section class="blq"><h2>Compras por impulso</h2><div class="panel">`;
+    if(t.cap>0) h += `<p style="margin:0 0 6px">Este mes has marcado <b class="negc num">${esc(money(t.cap))}</b> como caprichos (${esc(pct(t.g? t.cap/t.g:0))} del gasto).</p>`;
+    if(ad>0) h += `<p style="margin:0">Llevas <b class="pos num">${esc(money(ad))}</b> ahorrados por esperar antes de comprar.</p>`;
+    h += `</div></section>`;
+  }
+  return h;
+}
+
+function grafico(ks){
+  const datos = ks.map(k=>totMes(k));
+  const max = Math.max(1, ...datos.map(d=>Math.max(d.g,d.i)));
+  const W=340, H=170, pb=24, pt=10, bw=16, gap=W/ks.length;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ingresos y gastos de los últimos 6 meses">`;
+  [0.5,1].forEach(f=>{ const y = pt+(H-pb-pt)*(1-f); s+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="3 4"/>`; });
+  s += `<text x="${W}" y="${pt+8}" text-anchor="end" font-size="10" fill="var(--muted)">${esc(money0(max))}</text>`;
+  datos.forEach((d,i)=>{
+    const cx = gap*i+gap/2, hI=(H-pb-pt)*d.i/max, hG=(H-pb-pt)*d.g/max;
+    s += `<rect x="${cx-bw-1}" y="${H-pb-hI}" width="${bw}" height="${hI}" rx="3" fill="var(--ingreso)"><title>${esc(mesCorto(ks[i]))}: ingresos ${esc(money(d.i))}</title></rect>`;
+    s += `<rect x="${cx+1}" y="${H-pb-hG}" width="${bw}" height="${hG}" rx="3" fill="var(--gasto)"><title>${esc(mesCorto(ks[i]))}: gastos ${esc(money(d.g))}</title></rect>`;
+    s += `<text x="${cx}" y="${H-6}" text-anchor="middle" font-size="11" fill="var(--muted)">${esc(mesCorto(ks[i]))}</text>`;
+  });
+  return s + `</svg>`;
+}
+
+/* ---------- vista: movimientos ---------- */
+function vMovs(){
+  const k = mesVista, t = totMes(k);
+  const lista = movsMes(k).slice().sort((a,b)=> b.fecha.localeCompare(a.fecha) || (b.id>a.id?1:-1));
+  let h = `<div class="mes-nav">
+    <button class="icon-btn" data-acc="mesPrev" aria-label="Mes anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+    <strong>${esc(nombreMes(k))}</strong>
+    <button class="icon-btn" data-acc="mesNext" aria-label="Mes siguiente" ${k>=mesActual()?"disabled":""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 18l6-6-6-6"/></svg></button>
+  </div>
+  <div class="totales num"><span>Ingresos <b class="pos">${esc(money(t.i))}</b></span><span>Gastos <b class="negc">${esc(money(t.g))}</b></span><span>Saldo <b>${esc(money(t.saldo))}</b></span></div>`;
+  if(!lista.length) return h + `<div class="vacio">No hay movimientos en este mes.<br><button class="btn" data-acc="nuevoMov">Añadir movimiento</button></div>`;
+  let dia = "";
+  lista.forEach(m=>{
+    if(m.fecha!==dia){
+      if(dia) h += `</ul>`;
+      dia = m.fecha;
+      const d = new Date(m.fecha+"T12:00:00");
+      h += `<p class="dia">${esc(d.toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"}))}</p><ul class="lista">`;
+    }
+    h += `<li><button class="fila" data-acc="editMov" data-id="${esc(m.id)}">
+      <span class="t">${esc(m.nota||m.cat)}${m.cap?`<span class="tag">capricho</span>`:""}</span>
+      <span class="imp ${m.t==="i"?"pos":""}">${m.t==="i"?"+":"−"}${esc(money(m.imp))}</span>
+      <span class="d">${esc(m.nota?m.cat:(m.t==="i"?"Ingreso":"Gasto"))}</span>
+    </button></li>`;
+  });
+  return h + `</ul>`;
+}
+
+function buscarMov(id){ for(const k of Object.keys(S.meses)){ const m=S.meses[k].find(x=>x.id===id); if(m) return {m,k}; } return null; }
+
+function formMov(id){
+  const ex = id? buscarMov(id) : null;
+  const m = ex? ex.m : {t:"g", imp:"", cat:"Supermercado", fecha:hoy(), nota:"", cap:false};
+  let tipo = m.t;
+  abrir(`<h3 id="sheetTitulo">${ex?"Editar movimiento":"Nuevo movimiento"}</h3>
+    <div class="seg" role="group" aria-label="Tipo">
+      <button type="button" class="g" data-t="g">Gasto</button><button type="button" class="i" data-t="i">Ingreso</button>
+    </div>
+    <label class="campo"><span>Importe (€)</span><input id="fImp" class="grande" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${m.imp!==""?esc(String(m.imp).replace(".",",")):""}"></label>
+    <div class="dos">
+      <label class="campo"><span>Categoría</span><select id="fCat"></select></label>
+      <label class="campo"><span>Fecha</span><input id="fFecha" type="date" value="${esc(m.fecha)}"></label>
+    </div>
+    <label class="campo"><span>Nota (opcional)</span><input id="fNota" maxlength="80" value="${esc(m.nota||"")}" placeholder="Ej.: compra semanal"></label>
+    <label class="check" id="fCapW"><input type="checkbox" id="fCap" ${m.cap?"checked":""}><span>Ha sido un capricho o una compra por impulso</span></label>
+    <div class="btns">${ex?`<button class="btn peligro" id="fBorrar">Eliminar</button>`:""}<button class="btn" id="fGuardar">${ex?"Guardar cambios":"Añadir"}</button></div>`);
+  const pintarTipo = ()=>{
+    document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.t===tipo));
+    const cats = tipo==="i"? CAT_I : CAT_G;
+    const sel = $("#fCat"); const prev = sel.value || m.cat;
+    sel.innerHTML = cats.map(c=>`<option ${c===prev?"selected":""}>${esc(c)}</option>`).join("");
+    $("#fCapW").style.display = tipo==="i"? "none":"flex";
+  };
+  document.querySelectorAll(".seg button").forEach(b=>b.addEventListener("click",()=>{ tipo=b.dataset.t; $("#fCat").value=""; pintarTipo(); }));
+  pintarTipo();
+  setTimeout(()=>{ if(!ex) $("#fImp").focus(); }, 250);
+  $("#fGuardar").addEventListener("click", ()=>{
+    const imp = num($("#fImp").value);
+    if(imp<=0){ toast("Escribe un importe mayor que cero."); $("#fImp").focus(); return; }
+    const fecha = $("#fFecha").value || hoy();
+    const nuevo = {id: ex? m.id : uid(), t:tipo, imp:Math.round(imp*100)/100, cat:$("#fCat").value, fecha, nota:$("#fNota").value.trim().slice(0,80), cap: tipo==="g" && $("#fCap").checked};
+    const k = mesDe(fecha);
+    if(ex){
+      S.meses[ex.k] = S.meses[ex.k].filter(x=>x.id!==m.id);
+      if(ex.k!==k) persist("m-"+ex.k);
+    }
+    (S.meses[k] = S.meses[k]||[]).push(nuevo);
+    persist("m-"+k);
+    cerrar(); toast(ex? "Cambios guardados" : (tipo==="g"?"Gasto añadido":"Ingreso añadido"));
+    if(tab==="movs") mesVista = k;
+    render();
+  });
+  if(ex) $("#fBorrar").addEventListener("click", ()=>{
+    if(!confirm("¿Eliminar este movimiento?")) return;
+    S.meses[ex.k] = S.meses[ex.k].filter(x=>x.id!==m.id); persist("m-"+ex.k);
+    cerrar(); toast("Movimiento eliminado"); render();
+  });
+}
+
+/* ---------- vista: antes de comprar ---------- */
+function restante(d){ const fin = d.creado + (+d.espera||48)*3600e3; return fin - Date.now(); }
+function txtTiempo(ms){
+  const h = Math.ceil(ms/3600e3);
+  if(h>=48) return `${Math.ceil(h/24)} días`;
+  if(h>1) return `${h} horas`;
+  return `menos de una hora`;
+}
+function vEspera(){
+  const esperando = S.deseos.filter(d=>d.estado==="espera").sort((a,b)=>a.creado-b.creado);
+  const hechos = S.deseos.filter(d=>d.estado!=="espera").sort((a,b)=>(b.decidido||0)-(a.decidido||0));
+  const ad = ahorroDeseos();
+  const hn = +S.ajustes.horaNeta||0;
+  let h = `<p class="muted" style="margin:4px 0 18px">Cuando te apetezca comprar algo que no necesitas hoy, apúntalo aquí y espera ${esc(txtTiempo(S.ajustes.espera*3600e3))}. Pasado ese tiempo decides con la cabeza fría.</p>`;
+  h += `<div class="panel" style="margin-bottom:22px"><p class="small muted" style="margin:0">Dinero que no has gastado gracias a esperar</p><p class="ahorro-grande">${esc(money(ad))}</p>
+    <button class="btn full" data-acc="nuevoDeseo" style="margin-top:14px">Apuntar algo que quiero comprar</button></div>`;
+  if(!hn) h += `<p class="small muted" style="margin:-10px 0 20px">Consejo: indica en Ajustes cuánto ganas por hora y verás cada precio en horas de trabajo.</p>`;
+  if(esperando.length){
+    h += `<section class="blq"><h2>En espera</h2>`;
+    esperando.forEach(d=>{
+      const r = restante(d);
+      h += `<div class="deseo"><div class="cab"><strong>${esc(d.nombre)}</strong><span class="precio">${esc(money(d.precio))}</span></div>
+        ${hn? `<div class="small muted">Equivale a ${esc((d.precio/hn).toFixed(1).replace(".",","))} horas de tu trabajo</div>`:""}
+        <div class="reloj">${r>0? `Puedes decidir dentro de ${esc(txtTiempo(r))}` : `<span class="ok">Ya puedes decidir</span>`}</div>
+        <div class="btns"><button class="btn ${r>0?"sec":""}" data-acc="decidir" data-id="${esc(d.id)}">${r>0?"Decidir antes":"Decidir ahora"}</button></div></div>`;
+    });
+    h += `</section>`;
+  }
+  if(hechos.length){
+    h += `<section class="blq"><h2>Decididos</h2><ul class="lista">`;
+    hechos.slice(0,30).forEach(d=>{
+      h += `<li><button class="fila" data-acc="verDeseo" data-id="${esc(d.id)}"><span class="t">${esc(d.nombre)}</span><span class="imp ${d.estado==="descartado"?"pos":""}">${esc(money(d.precio))}</span><span class="d">${d.estado==="descartado"?"Descartado: dinero ahorrado":"Comprado"}</span></button></li>`;
+    });
+    h += `</ul></section>`;
+  }
+  return h;
+}
+function formDeseo(){
+  abrir(`<h3 id="sheetTitulo">¿Qué quieres comprar?</h3>
+    <label class="campo"><span>Qué es</span><input id="dNom" maxlength="60" placeholder="Ej.: zapatillas nuevas"></label>
+    <label class="campo"><span>Precio (€)</span><input id="dPre" inputmode="decimal" placeholder="0,00"></label>
+    <p class="small muted">Lo guardamos y te dejamos decidir dentro de ${esc(txtTiempo(S.ajustes.espera*3600e3))}. Puedes cambiar el tiempo de espera en Ajustes.</p>
+    <button class="btn full" id="dOk">Empezar la espera</button>`);
+  setTimeout(()=>$("#dNom").focus(),250);
+  $("#dOk").addEventListener("click", ()=>{
+    const nombre=$("#dNom").value.trim(), precio=num($("#dPre").value);
+    if(!nombre){ toast("Escribe qué quieres comprar."); return; }
+    if(precio<=0){ toast("Escribe el precio."); return; }
+    S.deseos.push({id:uid(), nombre:nombre.slice(0,60), precio:Math.round(precio*100)/100, creado:Date.now(), espera:+S.ajustes.espera||48, estado:"espera"});
+    persist("deseos"); cerrar(); toast("Apuntado. Ahora toca esperar."); render();
+  });
+}
+const PREGUNTAS = ["¿Lo necesito, o solo me apetece ahora?","¿Tengo ya algo que cumpla la misma función?","¿Lo compraría igual si no estuviera rebajado?","¿Lo pagaría si tuviera que hacerlo en efectivo?","¿Lo voy a usar de verdad en los próximos 30 días?","¿Sigo queriéndolo tanto como cuando lo apunté?"];
+function formDecidir(id){
+  const d = S.deseos.find(x=>x.id===id); if(!d) return;
+  const r = restante(d);
+  abrir(`<h3 id="sheetTitulo">${esc(d.nombre)} · ${esc(money(d.precio))}</h3>
+    ${r>0? `<p class="small" style="color:var(--aviso);margin-top:-8px">Aún quedan ${esc(txtTiempo(r))} de espera. Decidir antes suele salir más caro.</p>`:""}
+    <p class="small muted">Responde con sinceridad. Marca las que sean un sí.</p>
+    <ul class="preg">${PREGUNTAS.map((p,i)=>`<li><input type="checkbox" id="q${i}"><label for="q${i}">${esc(p)}</label></li>`).join("")}</ul>
+    <p id="veredicto" class="small" style="min-height:2.6em"></p>
+    <label class="campo"><span>Si lo compras, categoría del gasto</span><select id="dCat">${CAT_G.map(c=>`<option ${c==="Otros"?"selected":""}>${esc(c)}</option>`).join("")}</select></label>
+    <div class="btns"><button class="btn sec" id="dDesc">No lo compro</button><button class="btn" id="dComp">Lo compro</button></div>
+    <button class="btn peligro full" id="dDel" style="margin-top:12px">Eliminar de la lista</button>`);
+  const upd = ()=>{
+    const n = PREGUNTAS.filter((_,i)=>$("#q"+i).checked).length;
+    $("#veredicto").textContent = n>=5? "Parece una compra meditada." : n>=3? "Hay dudas. Si no lo tienes claro, espera un poco más." : "Todo apunta a un impulso. Descartarlo te ahorra " + money(d.precio) + ".";
+  };
+  PREGUNTAS.forEach((_,i)=>$("#q"+i).addEventListener("change",upd)); upd();
+  $("#dDesc").addEventListener("click", ()=>{ d.estado="descartado"; d.decidido=Date.now(); persist("deseos"); cerrar(); toast("Bien hecho: " + money(d.precio) + " que no salen de tu bolsillo."); render(); });
+  $("#dComp").addEventListener("click", ()=>{
+    d.estado="comprado"; d.decidido=Date.now(); persist("deseos");
+    const k = mesActual(); (S.meses[k]=S.meses[k]||[]).push({id:uid(), t:"g", imp:d.precio, cat:$("#dCat").value, fecha:hoy(), nota:d.nombre, cap: r>0});
+    persist("m-"+k); cerrar(); toast("Compra registrada como gasto."); render();
+  });
+  $("#dDel").addEventListener("click", ()=>{ S.deseos=S.deseos.filter(x=>x.id!==id); persist("deseos"); cerrar(); render(); });
+}
+function formVerDeseo(id){
+  const d = S.deseos.find(x=>x.id===id); if(!d) return;
+  abrir(`<h3 id="sheetTitulo">${esc(d.nombre)}</h3><p>${esc(money(d.precio))}: ${d.estado==="descartado"?"lo descartaste":"lo compraste"}.</p>
+    <div class="btns"><button class="btn sec" id="vVolver">Volver a la espera</button><button class="btn peligro" id="vDel">Eliminar</button></div>`);
+  $("#vVolver").addEventListener("click", ()=>{ d.estado="espera"; d.creado=Date.now(); delete d.decidido; persist("deseos"); cerrar(); render(); });
+  $("#vDel").addEventListener("click", ()=>{ S.deseos=S.deseos.filter(x=>x.id!==id); persist("deseos"); cerrar(); render(); });
+}
+
+/* ---------- vista: inversiones ---------- */
+function colorTipo(t){ const i=TIPOS.indexOf(t); return COLORES[(i<0?TIPOS.length-1:i)%COLORES.length]; }
+function vCartera(){
+  const c = totCartera();
+  let h = `<div class="hero" style="padding-top:4px"><p class="mes">Valor de tu cartera</p><p class="saldo">${esc(money(c.valor))}</p>
+    <p class="sub">${S.cartera.length? `Has invertido ${esc(money(c.inv))}. <span class="${c.gan>=0?"pos":"negc"}">${c.gan>=0?"+":""}${esc(money(c.gan))} (${c.gan>=0?"+":""}${esc((c.rent*100).toFixed(1).replace(".",","))} %)</span>` : "Añade tus fondos, acciones o depósitos para seguirlos en un solo sitio."}</p>`;
+  if(c.valor>0){
+    const ent = Object.entries(c.porTipo).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]);
+    h += `<div class="distrib" aria-hidden="true">${ent.map(([t,v])=>`<span style="width:${v/c.valor*100}%;background:${colorTipo(t)}"></span>`).join("")}</div>
+      <div class="ley-dist">${ent.map(([t,v])=>`<span><i style="background:${colorTipo(t)}"></i>${esc(t)} ${esc(pct(v/c.valor))}</span>`).join("")}</div>`;
+  }
+  h += `</div><button class="btn full" data-acc="nuevaPos" style="margin-bottom:22px">Añadir inversión</button>`;
+  if(S.cartera.length){
+    h += `<section class="blq"><h2>Posiciones</h2><ul class="lista">`;
+    S.cartera.slice().sort((a,b)=>(b.unidades*b.precio)-(a.unidades*a.precio)).forEach(p=>{
+      const v=(+p.unidades||0)*(+p.precio||0), g=v-(+p.coste||0), r=p.coste>0? g/p.coste:0;
+      h += `<li><button class="fila" data-acc="editPos" data-id="${esc(p.id)}">
+        <span class="t">${esc(p.nombre)}</span><span class="imp">${esc(money(v))}</span>
+        <span class="d">${esc(p.tipo)} · <span class="${g>=0?"pos":"negc"}">${g>=0?"+":""}${esc(money(g))} (${g>=0?"+":""}${esc((r*100).toFixed(1).replace(".",","))} %)</span></span></button></li>`;
+    });
+    h += `</ul><p class="small muted">Los precios no se actualizan solos: toca una posición para poner el valor actual.</p></section>`;
+  }
+  return h;
+}
+function formPos(id){
+  const ex = id? S.cartera.find(p=>p.id===id) : null;
+  const p = ex || {nombre:"", tipo:"Fondo indexado", unidades:"", coste:"", precio:""};
+  const f = v => v===""||v==null? "" : String(v).replace(".",",");
+  abrir(`<h3 id="sheetTitulo">${ex?esc(p.nombre):"Nueva inversión"}</h3>
+    <label class="campo"><span>Nombre</span><input id="pNom" maxlength="60" value="${esc(p.nombre)}" placeholder="Ej.: Fondo indexado MSCI World"></label>
+    <label class="campo"><span>Tipo</span><select id="pTipo">${TIPOS.map(t=>`<option ${t===p.tipo?"selected":""}>${esc(t)}</option>`).join("")}</select></label>
+    <div class="dos">
+      <label class="campo"><span>Participaciones o unidades</span><input id="pUni" inputmode="decimal" value="${esc(f(p.unidades))}" placeholder="Para depósitos: 1"></label>
+      <label class="campo"><span>Total invertido (€)</span><input id="pCos" inputmode="decimal" value="${esc(f(p.coste))}"></label>
+    </div>
+    <label class="campo"><span>Precio actual por unidad (€)</span><input id="pPre" inputmode="decimal" value="${esc(f(p.precio))}" placeholder="Para depósitos: el saldo actual"></label>
+    ${ex? `<div class="panel" style="margin:4px 0 16px;background:var(--bg)"><p style="margin:0 0 10px;font-weight:700">Nueva aportación</p>
+      <div class="dos"><label class="campo"><span>Importe (€)</span><input id="aImp" inputmode="decimal"></label><label class="campo"><span>Unidades compradas</span><input id="aUni" inputmode="decimal"></label></div>
+      <button class="btn sec full" id="aOk">Sumar aportación</button></div>`:""}
+    <div class="btns">${ex?`<button class="btn peligro" id="pDel">Eliminar</button>`:""}<button class="btn" id="pOk">${ex?"Guardar cambios":"Añadir"}</button></div>`);
+  $("#pOk").addEventListener("click", ()=>{
+    const nombre=$("#pNom").value.trim(); if(!nombre){ toast("Ponle un nombre."); return; }
+    let uni=num($("#pUni").value), cos=num($("#pCos").value), pre=num($("#pPre").value);
+    if(!uni) uni = 1;
+    if(!pre && cos) pre = cos/uni;
+    const datos = {nombre:nombre.slice(0,60), tipo:$("#pTipo").value, unidades:uni, coste:Math.round(cos*100)/100, precio:pre, act:Date.now()};
+    if(ex) Object.assign(ex, datos); else S.cartera.push(Object.assign({id:uid()}, datos));
+    persist("cartera"); cerrar(); toast(ex?"Cambios guardados":"Inversión añadida"); render();
+  });
+  if(ex){
+    $("#aOk").addEventListener("click", ()=>{
+      const imp=num($("#aImp").value), u=num($("#aUni").value);
+      if(imp<=0){ toast("Escribe el importe de la aportación."); return; }
+      ex.coste = Math.round(((+ex.coste||0)+imp)*100)/100;
+      ex.unidades = (+ex.unidades||0) + (u>0? u : (ex.precio? imp/ex.precio : 0));
+      ex.act = Date.now();
+      persist("cartera"); cerrar(); toast("Aportación sumada"); render();
+    });
+    $("#pDel").addEventListener("click", ()=>{ if(!confirm("¿Eliminar esta inversión?")) return; S.cartera=S.cartera.filter(x=>x.id!==id); persist("cartera"); cerrar(); render(); });
+  }
+}
+
+/* ---------- vista: consejos ---------- */
+function observaciones(){
+  const o = [], m = medias(), act = mesActual();
+  const ks = mesesConDatos();
+  if(!ks.length) return [{c:"", t:"Registra tus gastos e ingresos durante unas semanas y aquí verás consejos basados en tus números."}];
+  const ingresos = ks.some(k=>totMes(k).i>0);
+  if(!ingresos) o.push({c:"", t:"No has apuntado ningún ingreso. Añade tu nómina para calcular cuánto ahorras de verdad."});
+  else if(m.tasa<0) o.push({c:"mal", t:`De media gastas más de lo que ingresas (${money0(-m.a)} al mes). Revisa primero los gastos fijos: suscripciones, seguros y tarifas.`});
+  else if(m.tasa<0.10) o.push({c:"mal", t:`Ahorras el ${pct(m.tasa)} de tus ingresos. Prueba a llegar al 10 % programando una transferencia automática el día que cobras.`});
+  else if(m.tasa<0.20) o.push({c:"", t:`Ahorras el ${pct(m.tasa)}. Buen camino; el objetivo habitual es el 20 %.`});
+  else o.push({c:"bien", t:`Ahorras el ${pct(m.tasa)} de tus ingresos. Por encima del 20 % recomendado.`});
+  // categoría principal (últimos 3 meses)
+  const ult = ks.slice(-3), cats={}; let gt=0, cap=0;
+  ult.forEach(k=>{ const t=totMes(k); gt+=t.g; cap+=t.cap; Object.entries(t.cats).forEach(([c,v])=>cats[c]=(cats[c]||0)+v); });
+  const top = Object.entries(cats).filter(e=>e[0]!=="Vivienda").sort((a,b)=>b[1]-a[1])[0];
+  if(top && gt>0) o.push({c:"", t:`Sin contar la vivienda, donde más gastas es en ${top[0].toLowerCase()} (${pct(top[1]/gt)} del gasto reciente). Un recorte del 15 % ahí son unos ${money0(top[1]/ult.length*0.15)} al mes.`});
+  if(cats["Suscripciones"]) o.push({c:"", t:`Pagas unos ${money0(cats["Suscripciones"]/ult.length)} al mes en suscripciones. Repasa cuáles has usado este mes y da de baja el resto.`});
+  if(cats["Restaurantes y bares"] && cats["Supermercado"] && cats["Restaurantes y bares"] > cats["Supermercado"]) o.push({c:"mal", t:"Gastas más en restaurantes y bares que en el supermercado. Cocinar en casa un par de días más por semana se nota mucho."});
+  if(gt>0 && cap/gt>0.10) o.push({c:"mal", t:`El ${pct(cap/gt)} de tu gasto reciente son caprichos. Usa la pestaña Antes de comprar para frenar los impulsos.`});
+  if(m.g>0){
+    const liq = S.cartera.filter(p=>p.tipo==="Depósito o cuenta").reduce((s,p)=>s+p.unidades*p.precio,0);
+    o.push({c: liq>=m.g*3? "bien":"", t: liq>=m.g*3? `Tu colchón en depósitos y cuentas cubre ${(liq/m.g).toFixed(1).replace(".",",")} meses de gasto. Bien cubierto.` : `Un fondo de emergencia razonable para ti serían entre ${money0(m.g*3)} y ${money0(m.g*6)} (3 a 6 meses de gasto). Tenlo antes de invertir en productos con riesgo.`});
+  }
+  const c = totCartera();
+  if(c.valor>0){
+    const [tt,vv] = Object.entries(c.porTipo).sort((a,b)=>b[1]-a[1])[0];
+    if(vv/c.valor>0.7 && S.cartera.length>1 && tt!=="Fondo indexado" && tt!=="ETF") o.push({c:"mal", t:`El ${pct(vv/c.valor)} de tu cartera está en ${tt.toLowerCase()}. Estás poco diversificado.`});
+    const cr = c.porTipo["Cripto"]||0; if(cr/c.valor>0.10) o.push({c:"mal", t:`Las criptomonedas son el ${pct(cr/c.valor)} de tu cartera. Por su volatilidad, muchos expertos aconsejan no pasar del 5 %.`});
+  }
+  return o;
+}
+let iaTexto = "", iaEstado = "", iaDisponible = true;
+function vConsejos(){
+  let h = `<section class="blq"><h2>Según tus números</h2><ul class="obs">${observaciones().map(x=>`<li class="${x.c}">${esc(x.t)}</li>`).join("")}</ul></section>`;
+  if(iaDisponible){
+    h += `<section class="blq"><h2>Análisis personalizado</h2><div class="panel">
+      <p class="small muted" style="margin:0 0 12px">Gemini revisa el resumen de tus últimos meses (totales por categoría, sin notas ni nombres) y te propone mejoras concretas.${claveGemini()? "" : " Para usarlo, añade tu clave de Gemini en Ajustes."}</p>
+      <button class="btn full" data-acc="ia" ${iaEstado==="pensando"?"disabled":""}>${iaEstado==="pensando"?"Analizando…":"Analizar mis finanzas"}</button>
+      <div class="ia-out" id="iaOut"></div></div></section>`;
+  }
+  h += `<section class="blq"><h2>Guía rápida</h2>
+  <details class="tip"><summary>Ahorrar sin darte cuenta</summary><ul>
+    <li>Págate a ti primero: el día de cobro, transfiere automáticamente lo que quieras ahorrar a otra cuenta.</li>
+    <li>Regla 50/30/20: 50 % necesidades, 30 % caprichos, 20 % ahorro e inversión. Ajústala a tu caso.</li>
+    <li>Revisa cada año seguros, luz, móvil e internet. Comparar y llamar para negociar suele bajar la factura.</li>
+    <li>Haz la compra con lista y sin hambre; planifica los menús de la semana.</li>
+    <li>Cada vez que termines de pagar algo (un préstamo, una cuota), sigue apartando esa cantidad pero para ti.</li>
+  </ul></details>
+  <details class="tip"><summary>Frenar las compras compulsivas</summary><ul>
+    <li>Espera 48 horas para todo lo que no sea imprescindible, y 30 días para compras grandes.</li>
+    <li>Traduce el precio a horas de trabajo antes de pagar.</li>
+    <li>Borra las tarjetas guardadas en tiendas online y desactiva la compra con un clic.</li>
+    <li>Date de baja de los correos de ofertas y deja de seguir cuentas que te empujan a comprar.</li>
+    <li>Ten un presupuesto mensual para caprichos: gastarlo sin culpa ayuda a no pasarse.</li>
+    <li>Pregúntate qué emoción hay detrás: aburrimiento, cansancio o estrés suelen disparar las compras.</li>
+  </ul></details>
+  <details class="tip"><summary>Invertir con cabeza</summary><ul>
+    <li>Primero el fondo de emergencia (3 a 6 meses de gastos) y sin deudas caras.</li>
+    <li>Invierte solo el dinero que no vayas a necesitar en al menos 5 años.</li>
+    <li>Diversifica: los fondos indexados globales reparten el riesgo entre miles de empresas.</li>
+    <li>Mira las comisiones: un 1,5 % anual frente a un 0,2 % es mucho dinero en 20 años.</li>
+    <li>Aportaciones periódicas, pase lo que pase en el mercado. No intentes adivinar el mejor momento.</li>
+    <li>Desconfía de rentabilidades garantizadas altas: suelen ser estafas.</li>
+  </ul></details>
+  <p class="small muted">Estos consejos son orientativos y no sustituyen el asesoramiento de un profesional financiero.</p></section>`;
+  return h;
+}
+function resumenIA(){
+  const ks = mesesConDatos().slice(-4);
+  const lineas = ks.map(k=>{ const t=totMes(k); return `${k}: ingresos ${t.i.toFixed(0)} €, gastos ${t.g.toFixed(0)} €, caprichos ${t.cap.toFixed(0)} €; por categoría: ${Object.entries(t.cats).map(([c,v])=>c+" "+v.toFixed(0)).join(", ")}`; });
+  const c = totCartera(), m = medias();
+  return `Eres un asesor de finanzas personales que habla con una persona que vive en España. Estos son sus datos reales (euros):
+${lineas.join("\n")}
+Medias mensuales: gasto ${m.g.toFixed(0)}, ahorro ${m.a.toFixed(0)}, tasa de ahorro ${(m.tasa*100).toFixed(0)} %.
+Presupuesto mensual fijado: ${(+S.ajustes.presupuesto||0).toFixed(0)}.
+Dinero ahorrado por descartar compras impulsivas: ${ahorroDeseos().toFixed(0)}.
+Cartera de inversión: valor ${c.valor.toFixed(0)}, invertido ${c.inv.toFixed(0)}, reparto: ${Object.entries(c.porTipo).map(([t,v])=>t+" "+v.toFixed(0)).join(", ")||"sin inversiones"}.
+
+Dale 5 consejos concretos y accionables, basados en estos números, para ahorrar más, evitar compras impulsivas y mejorar su cartera. Cita cifras de sus datos. No recomiendes productos ni entidades concretas. Escribe en español, tuteando, en texto plano sin markdown, numerando del 1 al 5, una o dos frases por consejo.`;
+}
+const GK="misfinanzas-gemini-clave", GM="misfinanzas-gemini-modelo";
+function claveGemini(){ try{ return localStorage.getItem(GK)||""; }catch(e){ return ""; } }
+function modeloGemini(){ try{ return localStorage.getItem(GM)||"gemini-flash-latest"; }catch(e){ return "gemini-flash-latest"; } }
+async function pedirIA(){
+  if(!mesesConDatos().length){ toast("Primero registra algunos movimientos."); return; }
+  const clave = claveGemini();
+  if(!clave){ toast("Añade tu clave de Gemini en Ajustes."); formAjustes(); return; }
+  if(!navigator.onLine){ toast("Necesitas conexión a internet para el análisis."); return; }
+  iaEstado="pensando"; iaTexto=""; render();
+  const out = document.getElementById("iaOut"); if(out) out.textContent = "Pensando…";
+  try{
+    const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(modeloGemini()) + ":generateContent";
+    const r = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json","x-goog-api-key":clave},
+      body: JSON.stringify({contents:[{role:"user", parts:[{text: resumenIA()}]}]})});
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok){
+      const msg = (j.error && j.error.message) || ("Error " + r.status);
+      if(r.status===400 || r.status===401 || r.status===403) toast("Gemini rechazó la petición. Revisa tu clave en Ajustes.");
+      else if(r.status===404) toast("Ese modelo de Gemini no existe o no está disponible. Cámbialo en Ajustes.");
+      else if(r.status===429) toast("Has superado el límite gratuito de Gemini. Prueba más tarde.");
+      else toast("Gemini no ha respondido. Prueba más tarde.");
+      iaTexto = "No se pudo completar el análisis: " + msg;
+    } else {
+      const partes = (((j.candidates||[])[0]||{}).content||{}).parts||[];
+      iaTexto = partes.map(p=>p.text||"").join("").replace(/\*\*/g,"").trim() || "Gemini no ha devuelto texto. Prueba otra vez.";
+    }
+  }catch(e){ toast("No se pudo conectar con Gemini."); iaTexto=""; }
+  iaEstado=""; render();
+}
+
+/* ---------- ajustes ---------- */
+function formAjustes(){
+  const a = S.ajustes;
+  const n = mesesConDatos().reduce((s,k)=>s+movsMes(k).length,0);
+  abrir(`<h3 id="sheetTitulo">Ajustes</h3>
+    <p class="estado">Tus datos se guardan solo en este móvil. Haz copias de seguridad de vez en cuando.</p>
+    <label class="campo"><span>Presupuesto de gasto mensual (€)</span><input id="sPres" inputmode="decimal" value="${a.presupuesto? esc(String(a.presupuesto).replace(".",",")):""}" placeholder="Sin presupuesto"></label>
+    <label class="campo"><span>Lo que ganas por hora, neto (€)</span><input id="sHora" inputmode="decimal" value="${a.horaNeta? esc(String(a.horaNeta).replace(".",",")):""}" placeholder="Ej.: 12"></label>
+    <label class="campo"><span>Tiempo de espera antes de comprar</span><select id="sEsp">${[[24,"24 horas"],[48,"48 horas"],[72,"3 días"],[168,"1 semana"],[720,"30 días"]].map(([v,t])=>`<option value="${v}" ${+a.espera===v?"selected":""}>${t}</option>`).join("")}</select></label>
+    <label class="campo"><span>Clave de API de Gemini (para el análisis)</span><input id="sClave" type="password" autocomplete="off" value="${esc(claveGemini())}" placeholder="Pégala aquí"></label>
+    <p class="small muted" style="margin:-6px 0 14px">Consíguela gratis en <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--accent)">aistudio.google.com/apikey</a>. Se queda guardada solo en este móvil.</p>
+    <label class="campo"><span>Modelo de Gemini</span><input id="sModelo" autocomplete="off" value="${esc(modeloGemini())}"></label>
+    <button class="btn full" id="sOk" style="margin-bottom:22px">Guardar ajustes</button>
+    <p style="font-weight:700;margin:0 0 8px">Copia de seguridad</p>
+    <div class="btns" style="margin-bottom:10px"><button class="btn sec" id="sBak">Guardar copia</button><button class="btn sec" id="sRes">Restaurar copia</button></div>
+    <input type="file" id="sFile" accept="application/json,.json" hidden>
+    <div class="btns"><button class="btn sec" id="sCsv" ${n?"":"disabled"}>Exportar movimientos (CSV)</button></div>
+    <button class="btn peligro full" id="sBorrar" style="margin-top:12px">Borrar todos mis datos</button>`);
+  $("#sOk").addEventListener("click", ()=>{
+    S.ajustes = {presupuesto:num($("#sPres").value), horaNeta:num($("#sHora").value), espera:+$("#sEsp").value||48};
+    try{ localStorage.setItem(GK, $("#sClave").value.trim()); localStorage.setItem(GM, $("#sModelo").value.trim()||"gemini-flash-latest"); }catch(e){}
+    persist("ajustes"); cerrar(); toast("Ajustes guardados"); render();
+  });
+  $("#sCsv").addEventListener("click", exportar);
+  $("#sBak").addEventListener("click", ()=>{
+    const copia = {app:"misfinanzas", version:1, fecha:new Date().toISOString(), ajustes:S.ajustes, meses:S.meses, deseos:S.deseos, cartera:S.cartera};
+    descargar("misfinanzas-copia-" + hoy() + ".json", JSON.stringify(copia), "application/json");
+  });
+  $("#sRes").addEventListener("click", ()=>$("#sFile").click());
+  $("#sFile").addEventListener("change", e=>{
+    const f = e.target.files && e.target.files[0]; if(!f) return;
+    const rd = new FileReader();
+    rd.onload = ()=>{
+      let c=null; try{ c = JSON.parse(rd.result); }catch(err){}
+      if(!c || c.app!=="misfinanzas" || typeof c.meses!=="object"){ toast("Ese archivo no es una copia de Mis finanzas."); return; }
+      if(!confirm("Se sustituirán los datos actuales por los de la copia. ¿Continuar?")) return;
+      lsKeys().forEach(lsDel); resetState();
+      applyDoc("ajustes", c.ajustes||{}); applyDoc("deseos", {items:c.deseos||[]}); applyDoc("cartera", {items:c.cartera||[]});
+      Object.keys(c.meses||{}).forEach(k=>{ if(/^\d{4}-\d{2}$/.test(k)) applyDoc("m-"+k, {items:c.meses[k]}); });
+      todosDocs().forEach(persist);
+      cerrar(); toast("Copia restaurada"); render();
+    };
+    rd.readAsText(f);
+  });
+  $("#sBorrar").addEventListener("click", ()=>{
+    if(!confirm("Se borrarán todos tus movimientos, deseos e inversiones. ¿Seguro?")) return;
+    const ids = todosDocs();
+    lsKeys().forEach(lsDel);
+    resetState(); cerrar(); toast("Datos borrados"); render();
+  });
+}
+function exportar(){
+  const filas = [["fecha","tipo","importe","categoria","nota","capricho"]];
+  mesesConDatos().forEach(k=>movsMes(k).slice().sort((a,b)=>a.fecha.localeCompare(b.fecha)).forEach(m=>filas.push([m.fecha, m.t==="i"?"ingreso":"gasto", String(m.imp).replace(".",","), m.cat, m.nota||"", m.cap?"sí":""])));
+  const csv = "\ufeff" + filas.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(";")).join("\r\n");
+  descargar("movimientos.csv", csv, "text/csv");
+}
+async function descargar(nombre, contenido, tipo){
+  const blob = new Blob([contenido], {type: tipo + ";charset=utf-8"});
+  try{
+    const file = new File([blob], nombre, {type: tipo});
+    if(navigator.canShare && navigator.canShare({files:[file]}) && /Android|iPhone|iPad/i.test(navigator.userAgent)){
+      await navigator.share({files:[file], title:nombre}); return;
+    }
+  }catch(e){ if(e && e.name==="AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+}
+
+/* ---------- acciones ---------- */
+function enlazar(root){
+  root.querySelectorAll("[data-acc]").forEach(el=>el.addEventListener("click", ()=>{
+    const a=el.dataset.acc, id=el.dataset.id;
+    if(a==="ajustes") formAjustes();
+    else if(a==="mesPrev"){ mesVista=sumarMes(mesVista,-1); render(); }
+    else if(a==="mesNext"){ if(mesVista<mesActual()){ mesVista=sumarMes(mesVista,1); render(); } }
+    else if(a==="nuevoMov") formMov();
+    else if(a==="editMov") formMov(id);
+    else if(a==="nuevoDeseo") formDeseo();
+    else if(a==="decidir") formDecidir(id);
+    else if(a==="verDeseo") formVerDeseo(id);
+    else if(a==="nuevaPos") formPos();
+    else if(a==="editPos") formPos(id);
+    else if(a==="ia") pedirIA();
+  }));
+  const o = document.getElementById("iaOut"); if(o && iaTexto && iaEstado!=="pensando") o.textContent = iaTexto;
+}
+
+/* ---------- hoja inferior y avisos ---------- */
+let ultimoFoco = null;
+function abrir(html){
+  ultimoFoco = document.activeElement;
+  $("#sheetIn").innerHTML = html;
+  $("#velo").classList.add("on"); $("#sheet").classList.add("on");
+}
+function cerrar(){
+  $("#velo").classList.remove("on"); $("#sheet").classList.remove("on");
+  if(ultimoFoco && ultimoFoco.focus) try{ ultimoFoco.focus(); }catch(e){}
+}
+$("#velo").addEventListener("click", cerrar);
+document.addEventListener("keydown", e=>{ if(e.key==="Escape" && $("#sheet").classList.contains("on")) cerrar(); });
+let tT=null;
+function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("on"); clearTimeout(tT); tT=setTimeout(()=>el.classList.remove("on"), 2800); }
+
+/* refresca cuentas atrás cada minuto */
+setInterval(()=>{ if(tab==="espera" && !$("#sheet").classList.contains("on")) render(); }, 60000);
+
+/* ---------- arranque ---------- */
+cargarLocal();
+render();
+if("serviceWorker" in navigator) window.addEventListener("load", ()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+if(navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+})();
+</script>
+</body>
+</html>
